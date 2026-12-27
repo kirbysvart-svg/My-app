@@ -1,0 +1,23 @@
+name: Build APK
+on: [push, workflow_dispatch]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: unzip -o project.zip -d app-src
+      - name: Include Excel library for offline use
+        working-directory: app-src/app/src/main/assets
+        run: |
+          curl -fsSL -o xlsx.full.min.js https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js
+          sed -i 's#https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js#xlsx.full.min.js#' index.html
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.10.2' }
+      - run: gradle assembleDebug
+        working-directory: app-src
+      - uses: actions/upload-artifact@v4
+        with:
+          name: QuantityExtractor-apk
+          path: app-src/app/build/outputs/apk/debug/app-debug.apk
